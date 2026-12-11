@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>數學探索站・闖關集印卡 | 65周年校慶多元文化日暨賣物會</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap');
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #fdf6e9;
+      background-image: radial-gradient(#f3e3c3 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    .title-stroke {
+      color: #f59e0b;
+      text-shadow: 
+        -1.5px -1.5px 0 #78350f,  
+         1.5px -1.5px 0 #78350f,
+        -1.5px  1.5px 0 #78350f,
+         1.5px  1.5px 0 #78350f,
+         0px    3px   0 #78350f;
+    }
+    .stamp-anim {
+      animation: stampDrop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    @keyframes stampDrop {
+      0% { transform: scale(2.5) rotate(-25deg); opacity: 0; }
+      100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+
+  <!-- 頂部工作人員切換列 -->
+  <div class="bg-amber-900/90 text-amber-100 px-4 py-2 flex justify-between items-center text-xs shadow-sm">
+    <span>📍 數學科攤位電子集印系統</span>
+    <button onclick="requestStaffMode()" id="modeBtn" class="bg-amber-200 text-amber-950 px-2.5 py-1 rounded font-bold hover:bg-white transition">
+      🔒 工作人員派印機
+    </button>
+  </div>
+
+  <!-- 網址警告提示（若偵測到在本地端 file:// 開啟會自動提醒） -->
+  <div id="localWarning" class="hidden max-w-lg mx-auto mt-3 px-3">
+    <div class="bg-red-100 border-2 border-red-500 text-red-800 p-3 rounded-xl text-xs font-bold">
+      ⚠️ 偵測到您目前正在本機檔案 (file://) 開啟網頁！<br>
+      此狀態下生成的 QR Code 無法被其他手機掃描。請將此 HTML 檔案上傳至 GitHub Pages、Vercel 或學校伺服器取得 https:// 網址後再使用。
+    </div>
+  </div>
+
+  <!-- ================= 視角 1：家長/學生電子闖關集印卡 ================= -->
+  <div id="parentView" class="max-w-lg mx-auto px-3 pt-4">
+    <div class="bg-[#fffaf0] border-4 border-amber-800/80 rounded-3xl shadow-xl overflow-hidden relative">
+      
+      <!-- 頂部慶典三角旗裝飾 -->
+      <div class="flex justify-between items-center px-2 pt-1 overflow-hidden select-none text-lg tracking-widest opacity-90">
+        <span>🚩🎉🎊🎈</span>
+        <span>🎊🎉🚩🎈</span>
+      </div>
+
+      <!-- 校慶絲帶橫幅 -->
+      <div class="text-center mt-1 px-4">
+        <div class="inline-block bg-gradient-to-r from-amber-200 via-yellow-200 to-amber-200 border-2 border-amber-700 px-5 py-1 rounded-full shadow-sm">
+          <span class="text-amber-950 font-extrabold text-xs sm:text-sm tracking-wider">
+            65周年校慶多元文化日暨賣物會
+          </span>
+        </div>
+      </div>
+
+      <!-- 主標題 -->
+      <div class="text-center mt-2 mb-2 px-2">
+        <h1 class="text-2xl sm:text-3xl font-black tracking-wide title-stroke">
+          數學探索站・闖關集印卡
+        </h1>
+      </div>
+
+      <!-- 電子入場券狀態徽章 -->
+      <div class="text-center mb-3">
+        <span id="ticketBadge" class="inline-block text-xs font-extrabold px-3 py-0.5 rounded-full bg-stone-200 text-stone-600">
+          🎫 尚未啟用遊戲券（請於攤位入口付 $5 掃碼啟用）
+        </span>
+      </div>
+
+      <!-- 姓名與班別輸入欄 -->
+      <div class="mx-4 mb-4 bg-white/80 border-2 border-amber-200 rounded-xl p-2.5 flex flex-col sm:flex-row gap-2 justify-between items-center">
+        <div class="flex items-center w-full sm:w-1/2">
+          <label class="text-xs font-extrabold text-stone-800 whitespace-nowrap mr-1.5">姓名 (Name):</label>
+          <input type="text" id="studentName" oninput="saveProfile()" placeholder="點擊輸入姓名" 
+            class="w-full border-b-2 border-stone-400 bg-transparent text-sm font-bold text-amber-900 focus:outline-none focus:border-amber-600 px-1">
+        </div>
+        <div class="flex items-center w-full sm:w-5/12">
+          <label class="text-xs font-extrabold text-stone-800 whitespace-nowrap mr-1.5">班別 (Class):</label>
+          <input type="text" id="studentClass" oninput="saveProfile()" placeholder="例: 3A" 
+            class="w-full border-b-2 border-stone-400 bg-transparent text-sm font-bold text-amber-900 focus:outline-none focus:border-amber-600 px-1">
+        </div>
+      </div>
+
+      <!-- 三大關卡網格 -->
+      <div id="stampGrid" class="grid grid-cols-3 gap-2.5 px-3 mb-4">
+        <!-- 由 JS 動態生成 -->
+      </div>
+
+      <!-- 底部任務提示與禮物換領處 -->
+      <div class="mx-3 mb-4 bg-amber-100/90 border-2 border-amber-300 rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="text-center sm:text-left">
+          <div class="text-xs sm:text-sm font-extrabold text-stone-800 flex items-center justify-center sm:justify-start gap-1">
+            <span>🎁 玩齊 3 個遊戲</span>
+            <span class="text-red-600">(只需$5)</span>
+            <span>➡️ 集齊印章換精美禮物！</span>
+          </div>
+          <div class="text-[11px] font-bold text-amber-900 mt-1">
+            📍 數學科攤位・祝你挑戰成功！
+          </div>
+        </div>
+
+        <button id="redeemBtn" onclick="redeemGift()" disabled
+          class="w-full sm:w-auto min-w-[115px] py-2.5 px-3 rounded-xl border-2 border-dashed border-stone-400 bg-white/70 text-stone-400 font-extrabold text-xs text-center transition">
+          【禮物換領處】
+        </button>
+      </div>
+    </div>
+
+    <p class="text-center text-[11px] text-amber-800/70 mt-3">
+      完成每個關卡遊戲後，請直接打開手機相機掃描關卡工作人員的 QR Code
+    </p>
+  </div>
+
+  <!-- ================= 視角 2：攤位工作人員派印機 ================= -->
+  <div id="staffView" class="hidden max-w-md mx-auto px-4 pt-6">
+    <div class="bg-white border-4 border-amber-700 rounded-3xl shadow-xl p-6 text-center">
+      <span class="bg-amber-100 text-amber-900 text-xs font-extrabold px-3 py-1 rounded-full border border-amber-300">
+        數學科攤位・工作人員專用
+      </span>
+      <h2 class="text-xl font-black text-stone-800 mt-3 mb-1">電子入場券 & 關卡派印機</h2>
+      <p class="text-xs text-stone-500 mb-4">請選擇目前崗位，產生對應 QR Code 給家長掃描</p>
+      
+      <select id="boothSelect" onchange="generateDynamicQR()" 
+        class="w-full border-2 border-amber-400 bg-amber-50 rounded-xl p-3 mb-4 font-extrabold text-stone-800 text-sm sm:text-base focus:outline-none">
+        <option value="ticket">🎫 【入口售票處】發放電子入場券 ($5)</option>
+        <option value="stage1">⏱️ 【關卡 1】神準10秒大挑戰</option>
+        <option value="stage2">🦋 【關卡 2】對稱魔法神筆手</option>
+        <option value="stage3">🍬 【關卡 3】神算估估樂</option>
+      </select>
+
+      <!-- QR Code 顯示區 -->
+      <div class="flex justify-center my-3">
+        <div id="qrcode" class="p-4 border-4 border-amber-200 rounded-2xl bg-white shadow-inner"></div>
+      </div>
+
+      <p id="qrInstruction" class="text-sm font-bold text-stone-700 mt-2">請家長付費 $5 後，用手機相機掃描領取集印卡</p>
+      <p id="timerNotice" class="text-xs text-rose-600 mt-1 font-bold">
+        防截圖機制：條碼將於 <span id="countdown" class="underline text-sm">30</span> 秒後自動刷新
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // 檢查是否為本地 file:// 開啟
+    if (window.location.protocol === 'file:') {
+      document.getElementById('localWarning').classList.remove('hidden');
+    }
+
+    const STAFF_PIN = '6565'; // 工作人員切換密碼
+
+    const STAGES = [
+      { 
+        id: 'stage1', 
+        badge: '關卡 1', 
+        name: '神準10秒大挑戰', 
+        icon: '⏱️',
+        borderColor: 'border-sky-500',
+        badgeBg: 'bg-sky-600',
+        stampColor: 'border-sky-600 text-sky-600 bg-sky-50'
+      },
+      { 
+        id: 'stage2', 
+        badge: '關卡 2', 
+        name: '對稱魔法神筆手', 
+        icon: '🦋',
+        borderColor: 'border-orange-500',
+        badgeBg: 'bg-orange-500',
+        stampColor: 'border-orange-500 text-orange-600 bg-orange-50'
+      },
+      { 
+        id: 'stage3', 
+        badge: '關卡 3', 
+        name: '神算估估樂', 
+        icon: '🍬',
+        borderColor: 'border-purple-500',
+        badgeBg: 'bg-purple-500',
+        stampColor: 'border-purple-600 text-purple-600 bg-purple-50'
+      }
+    ];
+
+    let cardData = JSON.parse(localStorage.getItem('mathOpenDayCard')) || {
+      activated: false,
+      name: '',
+      className: '',
+      stamps: [],
+      redeemed: false
+    };
+
+    function saveData() {
+      localStorage.setItem('mathOpenDayCard', JSON.stringify(cardData));
+    }
+
+    function saveProfile() {
+      cardData.name = document.getElementById('studentName').value;
+      cardData.className = document.getElementById('studentClass').value;
+      saveData();
+    }
+
+    // 處理掃碼跳轉網址 (?action=ticket 或 ?stage=stage1&t=...)
+    function checkUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const action = params.get('action');
+      const stageId = params.get('stage');
+      const timestamp = parseInt(params.get('t'), 10);
+
+      // 1. 掃描入口入場券 QR Code
+      if (action === 'ticket') {
+        if (!cardData.activated) {
+          cardData.activated = true;
+          saveData();
+          alert('🎫 歡迎來到【數學探索站】！您的電子闖關集印卡已成功啟用，請填寫姓名與班別開始挑戰！');
+        }
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      }
+
+      // 2. 掃描關卡蓋印 QR Code
+      if (stageId && timestamp) {
+        const now = Math.floor(Date.now() / 1000);
+        if (now - timestamp > 45) {
+          alert('⚠️ 此 QR Code 已過期，請重新掃描關卡工作人員螢幕上的最新條碼！');
+        } else if (!cardData.stamps.includes(stageId)) {
+          const stage = STAGES.find(s => s.id === stageId);
+          if (stage) {
+            cardData.activated = true; // 若直接掃第一關也自動啟用卡片
+            cardData.stamps.push(stageId);
+            saveData();
+            alert(`🎉 挑戰成功！已獲得【${stage.badge}：${stage.name}】電子印章！`);
+          }
+        } else {
+          alert('ℹ️ 您已經蓋過這個關卡的印章囉！快去挑戰其他關卡吧！');
+        }
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+
+    function renderCard() {
+      document.getElementById('studentName').value = cardData.name || '';
+      document.getElementById('studentClass').value = cardData.className || '';
+
+      // 更新入場券狀態徽章
+      const ticketBadge = document.getElementById('ticketBadge');
+      if (cardData.activated) {
+        ticketBadge.innerHTML = '✅ 電子遊戲券已啟用（可暢玩以下 3 個關卡）';
+        ticketBadge.className = 'inline-block text-xs font-extrabold px-3 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+      }
+
+      const grid = document.getElementById('stampGrid');
+      grid.innerHTML = '';
+
+      STAGES.forEach(stage => {
+        const isStamped = cardData.stamps.includes(stage.id);
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl border-2 ${stage.borderColor} p-2 pt-4 relative flex flex-col items-center justify-between shadow-sm mt-2`;
+        
+        card.innerHTML = `
+          <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 flex items-center gap-1 ${stage.badgeBg} text-white text-xs font-black px-2.5 py-0.5 rounded-full whitespace-nowrap shadow">
+            <span>${stage.badge}</span>
+            <span class="bg-white rounded-full w-4 h-4 flex items-center justify-center text-[10px]">${stage.icon}</span>
+          </div>
+
+          <div class="text-xs sm:text-sm font-black text-stone-800 text-center mt-1 mb-2 leading-tight min-h-[2.2rem] flex items-center justify-center">
+            ${stage.name}
+          </div>
+
+          <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed ${isStamped ? 'border-transparent' : 'border-stone-300 bg-stone-50'} flex items-center justify-center relative my-1">
+            ${isStamped ? `
+              <div class="w-full h-full rounded-full border-4 ${stage.stampColor} flex flex-col items-center justify-center stamp-anim shadow-md select-none">
+                <span class="text-xl sm:text-2xl">${stage.icon}</span>
+                <span class="text-[10px] sm:text-xs font-black tracking-tighter mt-0.5">挑戰成功</span>
+                <span class="text-[8px] font-bold opacity-80">數學探索站</span>
+              </div>
+            ` : `
+              <span class="text-[11px] font-bold text-stone-400">【蓋印處】</span>
+            `}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      const redeemBtn = document.getElementById('redeemBtn');
+      if (cardData.redeemed) {
+        redeemBtn.innerHTML = '✅ 已換領禮物';
+        redeemBtn.className = 'w-full sm:w-auto min-w-[115px] py-2.5 px-3 rounded-xl border-2 border-stone-400 bg-stone-200 text-stone-600 font-extrabold text-xs text-center cursor-not-allowed';
+        redeemBtn.disabled = true;
+      } else if (cardData.stamps.length >= STAGES.length) {
+        redeemBtn.innerHTML = '🎁 點此換領禮物';
+        redeemBtn.className = 'w-full sm:w-auto min-w-[115px] py-2.5 px-3 rounded-xl border-2 border-rose-600 bg-rose-500 hover:bg-rose-600 text-white font-black text-xs text-center shadow-md animate-bounce cursor-pointer';
+        redeemBtn.disabled = false;
+      }
+    }
+
+    function redeemGift() {
+      if (confirm('🎁 請將手機交由【數學科攤位】工作人員按下「確定」核銷並領取精美禮物！')) {
+        cardData.redeemed = true;
+        saveData();
+        renderCard();
+      }
+    }
+
+    // 動態 QR Code 生成
+    let timerInterval;
+    let timeLeft = 30;
+    function generateDynamicQR() {
+      const qrContainer = document.getElementById('qrcode');
+      qrContainer.innerHTML = '';
+      const selected = document.getElementById('boothSelect').value;
+      const baseUrl = window.location.origin + window.location.pathname;
+      let scanUrl = '';
+
+      if (selected === 'ticket') {
+        // 入口發卡條碼為固定網址，方便列印張貼或平板長亮顯示
+        scanUrl = `${baseUrl}?action=ticket`;
+        document.getElementById('qrInstruction').innerText = '請家長付費 $5 後，用手機相機掃描領取電子集印卡';
+        document.getElementById('timerNotice').classList.add('hidden');
+      } else {
+        // 關卡蓋印條碼帶有時間戳記，每 30 秒刷新防截圖
+        const timestamp = Math.floor(Date.now() / 1000);
+        scanUrl = `${baseUrl}?stage=${selected}&t=${timestamp}`;
+        document.getElementById('qrInstruction').innerText = '請家長打開手機相機掃描上方條碼蓋印';
+        document.getElementById('timerNotice').classList.remove('hidden');
+      }
+
+      new QRCode(qrContainer, {
+        text: scanUrl,
+        width: 210,
+        height: 210,
+        colorDark: "#78350f",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      timeLeft = 30;
+      document.getElementById('countdown').innerText = timeLeft;
+    }
+
+    let isStaffMode = false;
+    function requestStaffMode() {
+      if (!isStaffMode) {
+        const pwd = prompt('請輸入工作人員密碼（預設為 6565）：');
+        if (pwd !== STAFF_PIN) {
+          if (pwd !== null) alert('❌ 密碼錯誤！');
+          return;
+        }
+      }
+      toggleMode();
+    }
+
+    function toggleMode() {
+      isStaffMode = !isStaffMode;
+      document.getElementById('parentView').classList.toggle('hidden', isStaffMode);
+      document.getElementById('staffView').classList.toggle('hidden', !isStaffMode);
+      document.getElementById('modeBtn').innerText = isStaffMode ? '返回集印卡畫面' : '🔒 工作人員派印機';
+
+      if (isStaffMode) {
+        generateDynamicQR();
+        timerInterval = setInterval(() => {
+          if (document.getElementById('boothSelect').value === 'ticket') return;
+          timeLeft--;
+          document.getElementById('countdown').innerText = timeLeft;
+          if (timeLeft <= 0) generateDynamicQR();
+        }, 1000);
+      } else {
+        clearInterval(timerInterval);
+        renderCard();
+      }
+    }
+
+    checkUrlParams();
+    renderCard();
+  </script>
+</body>
+</html>
